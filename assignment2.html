@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Strength Checker</title>
+    
+    <style>
+        /* CSS for Layout and Strength Bar Styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        #password-input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        /* The Strength Meter Container */
+        #strength-meter {
+            height: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        /* The Dynamic Strength Bar */
+        #strength-bar {
+            height: 100%;
+            width: 0; /* JS controls the width */
+            transition: width 0.3s, background-color 0.3s;
+            border-radius: 5px;
+        }
+
+        #feedback {
+            font-size: 14px;
+            text-align: center;
+            min-height: 1em; /* Prevents layout shift */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Password Strength</h1>
+
+        <input type="password" id="password-input" placeholder="Enter your password">
+
+        <div id="strength-meter">
+            <div id="strength-bar"></div>
+        </div>
+
+        <p id="feedback">Start typing to check strength.</p>
+    </div>
+
+    <script>
+        // DOM Elements
+        const passwordInput = document.getElementById('password-input');
+        const strengthBar = document.getElementById('strength-bar');
+        const feedbackText = document.getElementById('feedback');
+
+        // --- Core Regular Expressions (RegEx) ---
+        // Score is based on how many of these conditions are met.
+        const requirements = [
+            { regex: /.{8,}/, message: "Length (8+ characters)", score: 1 }, // Min Length
+            { regex: /[a-z]/, message: "Lowercase letters", score: 1 },    // Lowercase
+            { regex: /[A-Z]/, message: "Uppercase letters", score: 1 },    // Uppercase
+            { regex: /\d/, message: "Numbers", score: 1 },                 // Digits (Numbers)
+            { regex: /[^A-Za-z0-9]/, message: "Special characters", score: 1 } // Non-Alphanumeric
+        ];
+        
+        const MAX_SCORE = 5;
+
+        // Function to calculate the strength score
+        function calculateStrength(password) {
+            let score = 0;
+            let feedback = [];
+
+            if (password.length === 0) {
+                return { score: 0, feedback: "Start typing to check strength." };
+            }
+
+            requirements.forEach(req => {
+                // RegEx.test() checks if the pattern exists in the password
+                if (req.regex.test(password)) {
+                    score += req.score;
+                } else {
+                    feedback.push(req.message);
+                }
+            });
+
+            // If score is less than MAX_SCORE, show missing requirements
+            let message = "Missing: " + feedback.join(", ") + ".";
+            if (score === MAX_SCORE) {
+                 message = "🔒 Excellent! All criteria met.";
+            } else if (score === 0) {
+                 message = "Very Weak. Needs length and variety.";
+            }
+
+            return { score, feedback: message };
+        }
+
+        // Function to update the bar and feedback text dynamically
+        function updateStrength() {
+            const password = passwordInput.value;
+            const { score, feedback } = calculateStrength(password);
+            
+            // Calculate percentage width (e.g., score 3/5 = 60%)
+            const strengthPercentage = (score / MAX_SCORE) * 100;
+            
+            // --- Dynamic Strength Bar Updates ---
+            
+            strengthBar.style.width = strengthPercentage + '%';
+            feedbackText.textContent = feedback;
+            
+            let barColor = '#ccc'; // Default (Very Weak)
+            let textColor = '#555';
+
+            if (score >= 4) {
+                barColor = '#4CAF50'; // Green (Strong)
+                textColor = '#4CAF50';
+            } else if (score >= 2) {
+                barColor = '#FFC107'; // Yellow (Moderate)
+                textColor = '#FFC107';
+            } else if (score > 0) {
+                barColor = '#F44336'; // Red (Weak)
+                textColor = '#F44336';
+            } else {
+                 barColor = '#ccc'; // Grey (Empty)
+                 textColor = '#999';
+            }
+
+            strengthBar.style.backgroundColor = barColor;
+            feedbackText.style.color = textColor;
+        }
+
+        // --- Event Listener for Real-Time Input ---
+        // The 'input' event fires every time the value of the input changes.
+        passwordInput.addEventListener('input', updateStrength);
+        
+        // Initial call to set up the empty state
+        updateStrength();
+
+    </script>
+</body>
+</html>
